@@ -1,0 +1,3 @@
+G0345D is a Gree smartphone (MSM8996 v3 + PMI8996), 1080x2160 single-DSI
+FT8716/Xinli panel, Synaptics DSX touch, Goodix fingerprint, NXP PN548 NFC,
+triple IMX362/S5K4E8/IMX268 camera, TFA98xx and Raon IR.
