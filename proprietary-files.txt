@@ -251,4 +251,3 @@ system/etc/permissions/com.nxp.mifare.xml|3475f7cb552927e8599b1b881b7339c1cda679
 system/framework/com.nxp.nfc.gree.jar|c404e5fc9e8e0b4fe8b54736d270f998e6800840
 system/lib/libnfc_ndef.so|4eaa34fe0f2f4f9d01e2223962efa15626fc4c7d
 system/lib64/libnfc_ndef.so|b5090e9adca69ec3f4e45997d1a151e033a7926d
-system/lib64/libhardware_legacy.so|e614d6874f4857f40305eda626dab8fb830f6257

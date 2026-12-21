@@ -4,6 +4,10 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+# G0345D ships its own Android 7 mm-camera stack; tell common vendor makefile
+# to skip the legacy g0215d/g0245d camera prebuilts that collide with our copies.
+GREE_G0345D_CAMERA_STACK := true
+
 # Inherit from g0345d device
 $(call inherit-product, device/gree/g0345d/device.mk)
 

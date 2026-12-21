@@ -7,7 +7,6 @@ telephony.lteOnCdmaDevice=1
 ro.telephony.default_network=10
 persist.radio.multisim.config=dsds
 persist.rmnet.data.enable=true
-persist.net.doxlat=false
 persist.sys.exif.make=GREE
 persist.sys.exif.model=G0345D
 persist.dirac.enabled=false
