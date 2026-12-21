@@ -190,3 +190,13 @@ RESET GPIO51、PWR GPIO148 低有效），但 stock init 脚本没有 `gx_fpd` �
 注意：G0345D 指纹硬件是否实际启用、fa79 闭环与该硬件/固件 ABI 是否兼容尚未实机
 验证；若实机无指纹硬件或需要恢复 stock Goodix 栈，应在 G0345D 设备树移除相关
 HAL/服务并重新以 stock `fingerprint.default.so` 为新基线做逆向闭环。
+
+## 2026-12-21 Lineage 22.2 兼容补丁更新
+
+为适配 Lineage 22.2 的 `libstdc++.so` 移除，以下 blob 已通过 `patchelf --replace-needed libstdc++.so libstdc++_vendor.so` 处理，旧哈希记录保留作逆向基线，当前哈希如下：
+
+- `fingerprint.qcom.so`：md5 `db1528cb0081e6107d726d0383e1ddd0`，sha1 `9f1719ad9dbd5e5b5a062d417c0ed84e1b4d8eea`
+- `libfphal.so`：md5 `f0d1654be120b13558d3818d558e4a49`，sha1 `e99513a853b400d41d42fd6a4b9bd535d7db4580`
+- `libfpservice.so`：md5 `ab0d948f509c6279c4e2639670ed1017`，sha1 `9de865beac450decd61a094d06a833fbed46aa9c`
+
+更多审计结论见 `device/gree/msm8996-common/BLOBS_COMPAT.md`。

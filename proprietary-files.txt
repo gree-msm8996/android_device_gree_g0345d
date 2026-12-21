@@ -18,8 +18,8 @@
 
 # Fingerprint - Goodix fa79 ABI-closed [port]
 vendor/bin/gx_fpd|fc99a7caf09464a0a4a59fc2f0e66b2cebc4bfd8
-vendor/lib64/libfpalgorithm.so|6aaa002bd1046fa3424bb99b3c8bd506ad99e3cb
-vendor/lib64/libfp_client.so|ffd0ec58530fc2d8268233fa99aeccfc3bd9c138
+vendor/lib64/libfpalgorithm.so|6aaa002bd1046fa3424bb99b3c8bd506ad99e3cb|ac5f88ef75f6b6e39ada5f853fd81b7b617d2223
+vendor/lib64/libfp_client.so|ffd0ec58530fc2d8268233fa99aeccfc3bd9c138|2bc72387325953c91e15ec41ec8fecd662e50123
 vendor/lib64/libfpservice.so|bf1fcf2de0d6863361d4b5a5e840636247ed1a4e
 
 # Audio - G0345D stock ACDB + TFA9890 container [stock]
@@ -74,7 +74,7 @@ vendor/lib/libmmcamera_eeprom_util.so|b3e1d2e5edeff19270473efb8825f0bb5dcd6128
 vendor/lib/libmmcamera_eztune_module.so|9b8c20f5807f5687c2fc4414e5ade904c6e285b7
 vendor/lib/libmmcamera_fudan_fm24c64d_imx362_eeprom.so|e0be2afe0bd614b4b7ddef7da89186b708b3adac
 vendor/lib/libmmcamera_fudan_fm24c64d_s5k4e8_eeprom.so|0bb68e0a82825a1ef41b5ea568d235a2a1232de5
-vendor/lib/libmmcamera_hdr_gb_lib.so|2e17a983f77646659cbd6b39c69a63dc974c7970
+vendor/lib/libmmcamera_hdr_gb_lib.so|2e17a983f77646659cbd6b39c69a63dc974c7970|72e4417fc61ca9670b3088b23b083cf304f5a7fa
 vendor/lib/libmmcamera_hvx_add_constant.so|28e70019a90f63f4f8360e2a4af1acb1cdf2cb04
 vendor/lib/libmmcamera_hvx_grid_sum.so|4d06189740cc7820402e0a5a1a1353498d27cd5f
 vendor/lib/libmmcamera_hvx_zzHDR.so|970899acb73c3f5612dcf7194d8f8284b4f2ee93
