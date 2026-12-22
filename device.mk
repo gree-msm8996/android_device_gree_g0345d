@@ -71,9 +71,10 @@ PRODUCT_COPY_FILES += \
 
 # NFC: NXP PN548 (NQ NCI on i2c_8@0x28, PM8994 GPIO12 eSE, BBCLK2 clock).
 # Config and permissions from stock; HAL blob list is in proprietary-files.txt.
-# TODO(nfc): msm8996-common provides android.hardware.nfc@1.1-service package;
-# G0345D stock legacy libgrnfc HAL requires a matching nfc_nci HIDL wrapper
-# before enforcing startup. Blobs/config are installed, service enablement TODO.
+# NFC: generic HIDL 1.0 passthrough wrapper over legacy nfc_nci.gree HAL.
+PRODUCT_PACKAGES += \
+    android.hardware.nfc@1.0-service
+
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.nfc.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.xml \
     frameworks/native/data/etc/android.hardware.nfc.hce.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.hce.xml \

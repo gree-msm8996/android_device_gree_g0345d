@@ -10,3 +10,6 @@ persist.rmnet.data.enable=true
 persist.sys.exif.make=GREE
 persist.sys.exif.model=G0345D
 persist.dirac.enabled=false
+
+# Stock NFC NCI HAL is installed as nfc_nci.gree.default.so
+ro.hardware.nfc_nci=gree.default
