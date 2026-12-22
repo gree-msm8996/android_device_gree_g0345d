@@ -52,11 +52,12 @@ BOARD_RECOVERYIMAGE_PARTITION_SIZE := 99614720
 BOARD_CACHEIMAGE_PARTITION_SIZE := 268435456
 BOARD_USERDATAIMAGE_PARTITION_SIZE := 59212771328
 
-# vendor partition: stock G0345D last_parti ends at 879663 sectors, so its
-# factory area is ~691843072 B; per task instruction this port temporarily
-# reuses the g0245d-derived vendor image size 711458816 B (grow last_parti in
-# LUN4 to cover it). Confirm LUN4 tail free space on device before flashing.
-BOARD_VENDORIMAGE_PARTITION_SIZE := 711458816
+# vendor partition: 根据 twrp-g0345d/sde.txt 与 GoTreble/g0345d 的分区表，
+# sde 条目 34 由 last_parti 改为 vendor，范围 879664..1048570（含端点）：
+#   168907 扇区 x 4096 B = 691843072 B (659.8 MiB)
+# 镜像大小向下取整到 BOARD_FLASH_BLOCK_SIZE(262144) 整数倍：
+#   floor(691843072 / 262144) x 262144 = 691798016 B
+BOARD_VENDORIMAGE_PARTITION_SIZE := 691798016
 BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
 TARGET_COPY_OUT_VENDOR := vendor
 
