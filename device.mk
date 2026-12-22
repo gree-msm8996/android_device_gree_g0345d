@@ -73,7 +73,8 @@ PRODUCT_COPY_FILES += \
 # Config and permissions from stock; HAL blob list is in proprietary-files.txt.
 # NFC: generic HIDL 1.0 passthrough wrapper over legacy nfc_nci.gree HAL.
 PRODUCT_PACKAGES += \
-    android.hardware.nfc@1.0-service
+    android.hardware.nfc@1.0-service \
+    android.hardware.nfc@1.0-impl
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.nfc.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.xml \
