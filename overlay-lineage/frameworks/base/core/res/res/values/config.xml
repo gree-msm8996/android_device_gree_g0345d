@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- G0345D has no physical navigation keys; default to gesture navigation. -->
+    <bool name="config_showNavigationBar">true</bool>
     <integer name="config_navBarInteractionMode">2</integer>
 
     <!-- Allow the automatic backlight curve to reach its low end (levels 2/3)
