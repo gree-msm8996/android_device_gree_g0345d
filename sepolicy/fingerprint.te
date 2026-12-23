@@ -15,7 +15,17 @@ allow hal_fingerprint_default goodix_fp_device:chr_file {
 # xperm rule, ioctl is still denied under enforcing even with the perms above.
 allowxperm hal_fingerprint_default goodix_fp_device:chr_file ioctl {
     0x6700 0x6701 0x6702 0x6703 0x6704 0x6705 0x6706 0x6707 0x6708 0x6709
+    0x4700 0x4701 0x40044702 0x40044703 0x4704 0x40084705
+    0x4706 0x4707 0x4708 0x4709 0x470a
 };
+
+# QSEECom + ION are used by the stock gxfingerprint HAL to load and talk to
+# the goodixfp Trusted Application.
+allow hal_fingerprint_default tee_device:chr_file { open read write ioctl getattr map };
+allow hal_fingerprint_default ion_device:chr_file { open read write ioctl getattr map };
+allow hal_fingerprint_default fingerprintd_data_file:dir rw_dir_perms;
+allow hal_fingerprint_default fingerprintd_data_file:file create_file_perms;
+allow hal_fingerprint_default vendor_file:file { open read getattr map execute };
 
 # gx_fpd (now hal_fingerprint_default) needs its fingerprint data under
 # /data/system/users/0/fpdata and the legacy /data/fpc path.
@@ -60,3 +70,17 @@ allow vendor_init fingerprintd_data_file:dir create_dir_perms;
 # directories.  Without read access opendir() returns NULL and the Goodix
 # algorithm aborts in fp_GetFeatureSummary().
 allow hal_fingerprint_default { system_data_root_file system_data_file }:dir r_dir_perms;
+
+# qseecomd creates the Goodix TA working directory under /data/gf_data.
+allow tee fingerprintd_data_file:dir { create write add_name search getattr };
+allow tee fingerprintd_data_file:file create_file_perms;
+# gx_fpd talks to the property service (persist.sys.fp.goodix itself is a
+# system-owned default_prop and is intentionally left denied vendor-side).
+unix_socket_connect(hal_fingerprint_default, property, init)
+
+# Legacy Goodix properties (`persist.sys.fp.*`, `sys.boot_completed`,
+# `ro.template.count`) are renamed to vendor.fp.* / vendor.boot_done in the
+# patched stock blobs, so they stay vendor-owned under enforcing.
+get_prop(hal_fingerprint_default, vendor_fp_prop)
+set_prop(hal_fingerprint_default, vendor_fp_prop)
+set_prop(vendor_init, vendor_fp_prop)

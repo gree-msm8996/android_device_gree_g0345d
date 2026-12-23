@@ -1,67 +1,36 @@
-# g0215d treble_blobs —— 机型专属 gx_fpd 补丁
+# G0345D treble_blobs：gx_fpd 加工记录
 
----
+当前文件：`gx_fpd`，203585 B，md5 `a45230ab278e17eb45c1b41939d2d72d`。
 
-## gx_fpd
+## 来源
 
-最终文件：`gx_fpd`，139137 B（stock 原版 138729 B），sha1 `ee3f3611f013a7fe9c2187e113f1faca6c0efdb7`。
+G0345D 原厂 QFIL `system.img` 中的 Goodix G-ABI daemon（原样备份在
+`../fingerprint/stock/gx_fpd`，md5 `bea76fce24f13e0abd8fb16a1293731b`）。
+不是 G0215D 的 fa79 daemon；G0345D 的 SPI 数据交换由 `goodixfp` TA 完成，
+`gx_fpd` 只是加载 `libfpservice.so` / `libfp_client.so` 并注册 binder 服务
+`goodix.fp`。
 
-来源：`vendor/gree/g0215d/proprietary/vendor/bin/gx_fpd`（Goodix GF816M 指纹 daemon，
-A6 时代 blob 集）。
+## 修改
 
-### 补丁：DT_NEEDED += libshim_binder.so
+使用 `patchelf` 适配 Lineage 22.2 vendored 库环境：
 
-开机报：
+- 移除不再提供的 legacy NEEDED（如 `libandroid_runtime.so` 等）；
+- `libstdc++.so` → `libstdc++_vendor.so`；
+- 增加 `libshim_binder.so`（导出 vendor 侧缺失的 binder 兼容符号）。
 
-```
-CANNOT LINK EXECUTABLE "/vendor/bin/gx_fpd": cannot locate symbol
-"_ZN7android22checkCallingPermissionERKNS_8String16E" referenced by
-"/vendor/lib64/libfpservice.so"
-```
-
-`android::checkCallingPermission(const String16&)` 在 A11 里还在
-（`frameworks/native/libs/binder/IServiceManager.cpp:124`），但两个 libbinder 不一样：
-
-| 文件 | 是否导出 |
-| --- | --- |
-| `/system/lib64/libbinder.so` | 有 |
-| `/apex/com.android.vndk.v30/lib64/libbinder.so` | 没有 |
-
-vendor 进程现在只链 vndk 那份。`shims/libshim_binder.cpp` 导出同名符号把这一层判成通过
-（谁能连 gx_fpd 的 binder 服务由 SELinux 决定，policy 在
-`sepolicy/` 里是完整的）；VNDK 版 libbinder 也不导出 `checkPermission()` /
-`IPermissionController`，没法转调真正的实现，所以只能这样降级。
-
-**加载方式**：`patchelf --add-needed libshim_binder.so`（插在 DT_NEEDED 最前面）。
-不能用 LD_PRELOAD —— init 做域转换时 `AT_SECURE=1`，bionic 会忽略。
-
-### 验证
+验证：
 
 ```bash
-LC_ALL=C readelf -d device/gree/g0215d/treble_blobs/gx_fpd | grep NEEDED | head -2
-# 第一条必须是 libshim_binder.so
-adb shell getprop init.svc.vendor.gx_fpd      # 应为 running
+readelf -d device/gree/g0345d/treble_blobs/gx_fpd | grep NEEDED
+# 应包含 libshim_binder.so、libstdc++_vendor.so、libbinder.so 等
+adb shell getprop init.svc.vendor.gx_fpd   # running
 ```
 
+## 运行时配套
 
-
-
-## G0215D 移植说明（2026-12-19）
-
-内容与 g0245d/treble_blobs/gx_fpd 相同（sha1 `ee3f3611...` 的补丁版，由 fa79 闭环
-G0215D stock gx_fpd 加 DT_NEEDED=libshim_binder.so）。g0215d/device.mk 安装到
-`/vendor/bin/gx_fpd`；vendor/gree/g0215d 保留 stock 字节（fc99a7...）。QFIL 包里
-833790b0... 的 gx_fpd 是另一份未适配包，暂不使用，原因见 fingerprint/BLOBS.md。
-
-## G0345D 说明（2026-12-21）
-
-G0345D 沿用 G0215D fa79 闭环的补丁版 `gx_fpd`（139137 B，sha1
-`ee3f3611f013a7fe9c2187e113f1faca6c0efdb7`，DT_NEEDED 增加 `libshim_binder.so`），
-由 `g0345d/device.mk` 安装到 `/vendor/bin/gx_fpd`；`vendor/gree/g0345d/proprietary`
-保留 G0215D stock 字节作为 patch 输入。因 G0345D stock init 未启用指纹服务、且硬件
-是否实际启用未实机验证，此套配置属于复用移植，需开机检查
-`init.svc.vendor.gx_fpd` 与指纹 HAL 行为。
-
-## 2026-12-21 Lineage 22.2 兼容补丁更新
-
-`gx_fpd` 为适配 `libstdc++.so` 移除，已通过 `patchelf --replace-needed libstdc++.so libstdc++_vendor.so` 处理。当前文件 md5 `82865b886aa6ffc42389c61db18dc4f5`，sha1 `2f8198204934100bb297d91642e8f64f38967a29`；旧记录保留作逆向基线。更多审计结论见 `device/gree/msm8996-common/BLOBS_COMPAT.md`。
+`device.mk` 将本文件安装为 `/vendor/bin/gx_fpd`，并在
+`init/init.target.rc` 中声明 `service vendor.gx_fpd`（`user system`，
+`group system drmrpc`）。`file_contexts` 把该可执行文件标为
+`hal_fingerprint_default_exec`，与 `/vendor/bin/hw/fingerprint.qcom.so`
+同域。指纹栈其余库、TA 固件、SELinux 规则和补丁脚本见
+`../fingerprint/BLOBS.md`。

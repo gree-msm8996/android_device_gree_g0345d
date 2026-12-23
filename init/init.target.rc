@@ -86,6 +86,7 @@ on post-fs-data
     mkdir /data/system/fingerprint/register 0770 system system
     mkdir /data/system/fingerprint/match 0770 system system
     mkdir /data/system/fingerprint/unmatch 0770 system system
+    mkdir /data/gf_data 0770 system system
     # NXP PN548 NFC (libnfc-nxp.conf uses /data/nfc for NCI/param storage).
     mkdir /data/nfc 0770 nfc nfc
     mkdir /data/nfc/param 0770 nfc nfc
@@ -220,6 +221,7 @@ on property:sys.usb.config=midi,adb && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/idProduct 0x4ee9
 
 on property:sys.boot_completed=1
+    setprop vendor.boot_done 1
     # Diagnostic (remove once BT works): verify the rfkill0/state label and
     # owner the on-boot restorecon/chown produced.
     # These init exec helpers use shell_exec/system_file, which init may not
@@ -302,9 +304,8 @@ service bootlog /system/bin/logcat -b crash -b main -b system -f /cache/boot-log
     group system root log
     disabled
 
-# Goodix fingerprint daemon (fa79 ABI-closed stack). class main starts after /data is up and before the
-# late_start fingerprint HIDL service, which connects to this process.
+# G0345D stock Goodix fingerprint daemon (G-ABI + goodixfp TA).
 service vendor.gx_fpd /vendor/bin/gx_fpd
     class main
     user system
-    group system
+    group system drmrpc

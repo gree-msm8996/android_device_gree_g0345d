@@ -50,18 +50,29 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/keylayout/synaptics_dsx.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/synaptics_dsx.kl \
     $(LOCAL_PATH)/keylayout/tiny4412-key.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/tiny4412-key.kl
 
-# Fingerprint: Goodix via G0215D fa79 ABI-closed stack + gx_fpd (stock G0345D
-# firmware does not launch a daemon; hardware closure documented in
-# fingerprint/BLOBS.md and treble_blobs/BLOBS.md).
+# Fingerprint: G0345D stock Goodix stack (G-ABI kernel driver + goodixfp TA
+# through QSEECom).  Patched blobs/docs live in fingerprint/BLOBS.md.
 PRODUCT_PACKAGES += \
     android.hardware.biometrics.fingerprint@2.0-service \
     binder_bridge
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/fingerprint/fingerprint.qcom.so:$(TARGET_COPY_OUT_VENDOR)/lib64/hw/fingerprint.qcom.so \
-    $(LOCAL_PATH)/fingerprint/libfphal.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libfphal.so \
+    $(LOCAL_PATH)/fingerprint/gxfingerprint.default.so:$(TARGET_COPY_OUT_VENDOR)/lib64/hw/gxfingerprint.default.so \
+    $(LOCAL_PATH)/fingerprint/libfp_client.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libfp_client.so \
     $(LOCAL_PATH)/fingerprint/libfpservice.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libfpservice.so \
-    $(LOCAL_PATH)/treble_blobs/gx_fpd:$(TARGET_COPY_OUT_VENDOR)/bin/gx_fpd
+    $(LOCAL_PATH)/fingerprint/libfpnav.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libfpnav.so \
+    $(LOCAL_PATH)/fingerprint/stock/libfp_gf_nav.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libfp_gf_nav.so \
+    $(LOCAL_PATH)/treble_blobs/gx_fpd:$(TARGET_COPY_OUT_VENDOR)/bin/gx_fpd \
+    $(LOCAL_PATH)/firmware/goodix/goodixfp.b00:$(TARGET_COPY_OUT_VENDOR)/etc/firmware/goodixfp.b00 \
+    $(LOCAL_PATH)/firmware/goodix/goodixfp.b01:$(TARGET_COPY_OUT_VENDOR)/etc/firmware/goodixfp.b01 \
+    $(LOCAL_PATH)/firmware/goodix/goodixfp.b02:$(TARGET_COPY_OUT_VENDOR)/etc/firmware/goodixfp.b02 \
+    $(LOCAL_PATH)/firmware/goodix/goodixfp.b03:$(TARGET_COPY_OUT_VENDOR)/etc/firmware/goodixfp.b03 \
+    $(LOCAL_PATH)/firmware/goodix/goodixfp.b04:$(TARGET_COPY_OUT_VENDOR)/etc/firmware/goodixfp.b04 \
+    $(LOCAL_PATH)/firmware/goodix/goodixfp.b05:$(TARGET_COPY_OUT_VENDOR)/etc/firmware/goodixfp.b05 \
+    $(LOCAL_PATH)/firmware/goodix/goodixfp.b06:$(TARGET_COPY_OUT_VENDOR)/etc/firmware/goodixfp.b06 \
+    $(LOCAL_PATH)/firmware/goodix/goodixfp.flist:$(TARGET_COPY_OUT_VENDOR)/etc/firmware/goodixfp.flist \
+    $(LOCAL_PATH)/firmware/goodix/goodixfp.mdt:$(TARGET_COPY_OUT_VENDOR)/etc/firmware/goodixfp.mdt
 
 # Telephony: platform radio stack from msm8996-common/radio
 -include device/gree/msm8996-common/radio/radio.mk

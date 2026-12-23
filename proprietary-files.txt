@@ -5,8 +5,10 @@
 #             package). Paths use stock flat /system layout: files from
 #             /system/vendor are written as vendor/...; sha1 computed on the
 #             extracted stock files in work/stock_g0345d_system.
-#   [port]  = fingerprint fa79 ABI-closed set from vendor/gree/g0215d
-#             (G0345D stock firmware ships no fingerprint daemon service).
+#   [legacy]= old G0215D fa79 fingerprint inputs kept in vendor/gree/g0345d as
+#             patch/fallback sources only. G0345D runtime uses the stock
+#             Goodix G-ABI stack in device/gree/g0345d/{fingerprint,firmware,
+#             treble_blobs} installed by device.mk; see fingerprint/BLOBS.md.
 #
 # Platform-common blobs stay in vendor/gree/msm8996-common; patched copies
 # live in device/gree/g0345d/{camera_blobs,fingerprint,treble_blobs}.
@@ -16,10 +18,9 @@
 # so the runtime stack is internally consistent.
 
 
-# Fingerprint - Goodix fa79 ABI-closed [port]
+# Fingerprint - legacy G0215D vendor-tree inputs [legacy, overridden by device.mk]
 vendor/bin/gx_fpd|fc99a7caf09464a0a4a59fc2f0e66b2cebc4bfd8
 vendor/lib64/libfpalgorithm.so|6aaa002bd1046fa3424bb99b3c8bd506ad99e3cb|ac5f88ef75f6b6e39ada5f853fd81b7b617d2223
-vendor/lib64/libfp_client.so|ffd0ec58530fc2d8268233fa99aeccfc3bd9c138|2bc72387325953c91e15ec41ec8fecd662e50123
 vendor/lib64/libfpservice.so|bf1fcf2de0d6863361d4b5a5e840636247ed1a4e
 
 # Audio - G0345D stock ACDB + TFA9890 container [stock]
