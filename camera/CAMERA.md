@@ -46,3 +46,15 @@
   兼容性需开机后逐摄确认。
 - stock `libmmcamera2_isp_modules.so` 不含 common extract 脚本的 sigscan 原始字节
   模式（p1/p2 均未命中），因此未对 ISP 模块套用该补丁，保持 stock 字节。
+## 2026-12-24 实机调试结论（G0345D）
+
+- **对焦**：BU63165 VCM 手动对焦与连续 AF 均可用；点按预览后 `afState=FOCUSED_LOCKED`，
+  `lens.focusDistance` 会随场景变化（约 0.97D～3.96D），预览清晰。
+- **OIS**：`camera@0` 绑定 `qcom,ois-src = <&ois0>`，`ois0` 增加
+  `qcom,ois-skip-fw-dl`，由 userspace HAL 通过 `CFG_OIS_CONTROL` 下发 BU63165 的
+  VCO/内存表，内核 OIS 写使用 MSB-first WORD 数据；实机所有 OIS 配置写 `rc=0`，
+  相机返回 `android.lens.opticalStabilizationMode=ON`。
+- **SELinux**：mm-qcamerad 读取 `/system/etc/firmware/bu63165.*` 的规则已补充到
+  `device/gree/msm8996-common/sepolicy/vendor/mm-qcamerad.te`。
+- **注意**：用 `dumpsys media.camera | grep -m1 ...` 提前关闭管道会让 camera provider
+  在 dump 回调中收到 SIGPIPE 并重启；排障时请重定向到文件再 grep，避免误判为对焦崩溃。
