@@ -10,6 +10,10 @@ $(call inherit-product, vendor/gree/g0345d/g0345d-vendor.mk)
 # Inherit from gree msm8996-common
 $(call inherit-product, device/gree/msm8996-common/msm8996.mk)
 
+# G0345D-specific framework resources (default gesture nav, low backlight minimum)
+DEVICE_PACKAGE_OVERLAYS += \
+    $(LOCAL_PATH)/overlay-lineage
+
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH)

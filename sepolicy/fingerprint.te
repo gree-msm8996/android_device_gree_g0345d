@@ -49,3 +49,14 @@ allow hal_fingerprint_default self:netlink_socket create;
 
 # The camera HAL (not just mm-qcamerad) also opens /data/misc/camera.
 allow hal_camera_default camera_data_file:dir { search write add_name remove_name };
+
+# init.target.rc creates /data/system/fingerprint and its subdirectories as
+# vendor_init in post-fs-data.  The path is labelled fingerprintd_data_file, so
+# the mkdir builtin needs create on that directory type in addition to the
+# system_data_file parent permission.
+allow vendor_init fingerprintd_data_file:dir create_dir_perms;
+
+# gx_fpd walks /data and /data/system while checking/creating its private
+# directories.  Without read access opendir() returns NULL and the Goodix
+# algorithm aborts in fp_GetFeatureSummary().
+allow hal_fingerprint_default { system_data_root_file system_data_file }:dir r_dir_perms;

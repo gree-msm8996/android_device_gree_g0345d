@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- G0345D has no physical navigation keys; default to gesture navigation. -->
+    <integer name="config_navBarInteractionMode">2</integer>
+
+    <!-- Allow the automatic backlight curve to reach its low end (levels 2/3)
+         and let the 8-bit DCS panel dim well below the AOSP 10/255 default. -->
+    <integer name="config_screenBrightnessSettingMinimum">1</integer>
+</resources>
