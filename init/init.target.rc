@@ -309,3 +309,10 @@ service vendor.gx_fpd /vendor/bin/gx_fpd
     class main
     user system
     group system drmrpc
+
+# G0345D stock firmware ships no QTI UCE/RCS server (no imsrcsd, no
+# lib-uceservice). The common LeEco imsrcsd blob fails UCE service creation
+# and crash-loops on exit; keep it off on this device. VoLTE does not use UCE.
+service vendor.imsrcsservice /vendor/bin/imsrcsd
+    override
+    disabled
