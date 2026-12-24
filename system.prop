@@ -1,0 +1,4 @@
+# System-scope device properties for G0345D.
+# Other g0345d props stay in vendor.prop; only properties whose SELinux
+# context cannot be set by vendor_init belong here.
+persist.dirac.enabled=false
