@@ -12,17 +12,29 @@
  * sfps_performant_auth_enabled_v2 (1 = allow unlocking while the screen is
  * off, 0 = require the screen on), persisted in
  * /data/system/users/0/settings_secure.xml (ABX binary XML).  This helper
- * reads that file and mirrors the value into vendor.fp.auth.  Running in the
- * fingerprint HAL domain avoids any framework/app change.
+ * mirrors that value into vendor.fp.auth.  Running in the fingerprint HAL
+ * domain avoids any framework/app change.
+ *
+ * No periodic polling is used.  The daemon blocks in poll() on:
+ *   - an inotify watch of /data/system/users/0, so a Settings toggle is
+ *     reflected as soon as settings_secure.xml is replaced (before the next
+ *     screen-off event, eliminating the HAL/property race);
+ *   - /sys/class/graphics/fb0/show_blank_event, which mdss_fb notifies via
+ *     sysfs_notify() on every blank/unblank.  When panel_power_on becomes 0
+ *     (screen off / locked), the setting is read once more as a safety net.
+ * The setting is also read once when the service starts.
  */
 
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
+#include <poll.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/inotify.h>
 #include <sys/stat.h>
 #include <sys/system_properties.h>
 #include <sys/types.h>
@@ -32,12 +44,14 @@
 
 #define LOG_TAG "gx_fp_authd"
 #define SETTING_KEY "sfps_performant_auth_enabled_v2"
-#define SETTINGS_PATH "/data/system/users/0/settings_secure.xml"
+#define SETTINGS_DIR "/data/system/users/0"
+#define SETTINGS_NAME "settings_secure.xml"
+#define SETTINGS_PATH SETTINGS_DIR "/" SETTINGS_NAME
 #define SETTINGS_MAX_SIZE (512 * 1024)
+#define BLANK_EVENT_PATH "/sys/class/graphics/fb0/show_blank_event"
 #define PROP_NAME "vendor.fp.auth"
 #define PROP_ENABLED "need_auth_screenoff"
 #define PROP_DISABLED "unsupport"
-#define POLL_INTERVAL_MS 2000
 
 static volatile sig_atomic_t g_stop;
 
@@ -170,22 +184,156 @@ static void update_property(void)
                         PROP_NAME, desired);
 }
 
+/*
+ * Read /sys/class/graphics/fb0/show_blank_event and return panel_power_on
+ * (0 = screen off, 1 = screen on), or -1 on failure.  Seeking to 0 and reading
+ * also resets the kernfs poll event baseline.
+ */
+static int read_panel_power_on(int fd)
+{
+    char buf[64];
+    ssize_t n;
+    char *p;
+
+    if (lseek(fd, 0, SEEK_SET) < 0)
+        return -1;
+    n = read(fd, buf, sizeof(buf) - 1);
+    if (n <= 0)
+        return -1;
+    buf[n] = '\0';
+
+    p = strstr(buf, "panel_power_on");
+    if (!p)
+        return -1;
+    p = strchr(p, '=');
+    if (!p)
+        return -1;
+    return atoi(p + 1);
+}
+
+static int setup_inotify(void)
+{
+    int fd;
+    int wd;
+
+    fd = inotify_init1(IN_CLOEXEC | IN_NONBLOCK);
+    if (fd < 0) {
+        __android_log_print(ANDROID_LOG_WARN, LOG_TAG,
+                            "inotify_init1 failed: %d", errno);
+        return -1;
+    }
+
+    wd = inotify_add_watch(fd, SETTINGS_DIR,
+                           IN_CLOSE_WRITE | IN_MOVED_TO);
+    if (wd < 0) {
+        __android_log_print(ANDROID_LOG_WARN, LOG_TAG,
+                            "inotify_add_watch(%s) failed: %d",
+                            SETTINGS_DIR, errno);
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+/* Drain pending inotify events; return 1 if settings_secure.xml changed. */
+static int consume_settings_events(int fd)
+{
+    char buf[sizeof(struct inotify_event) + NAME_MAX + 1]
+        __attribute__((aligned(__alignof__(struct inotify_event))));
+    int changed = 0;
+    ssize_t len;
+
+    while ((len = read(fd, buf, sizeof(buf))) > 0) {
+        char *p = buf;
+        while (p < buf + len) {
+            struct inotify_event *ev = (struct inotify_event *)p;
+            if (ev->len > 0 && !strcmp(ev->name, SETTINGS_NAME))
+                changed = 1;
+            p += sizeof(struct inotify_event) + ev->len;
+        }
+    }
+    return changed;
+}
+
 int main(void)
 {
     struct sigaction sa;
+    struct pollfd fds[2];
+    int fb_fd = -1;
+    int inotify_fd = -1;
+    int fb_idx = -1;
+    int inotify_idx = -1;
+    int nfds = 0;
 
     memset(&sa, 0, sizeof(sa));
     sa.sa_handler = handle_signal;
     sigaction(SIGTERM, &sa, NULL);
     sigaction(SIGINT, &sa, NULL);
 
-    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "started");
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "started (event-driven)");
+
+    /* Establish the initial state (also clears the boot-time blank event). */
+    update_property();
+
+    fb_fd = open(BLANK_EVENT_PATH, O_RDONLY | O_CLOEXEC);
+    if (fb_fd >= 0) {
+        /* Initial read establishes the kernfs notification baseline. */
+        (void)read_panel_power_on(fb_fd);
+        fb_idx = nfds;
+        fds[nfds].fd = fb_fd;
+        fds[nfds].events = POLLPRI;
+        fds[nfds].revents = 0;
+        nfds++;
+    } else {
+        __android_log_print(ANDROID_LOG_WARN, LOG_TAG,
+                            "cannot open %s: %d", BLANK_EVENT_PATH, errno);
+    }
+
+    inotify_fd = setup_inotify();
+    if (inotify_fd >= 0) {
+        inotify_idx = nfds;
+        fds[nfds].fd = inotify_fd;
+        fds[nfds].events = POLLIN;
+        fds[nfds].revents = 0;
+        nfds++;
+    }
+
+    if (nfds == 0) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG,
+                            "no event sources available, exiting");
+        return 1;
+    }
 
     while (!g_stop) {
-        update_property();
-        for (int i = 0; i < POLL_INTERVAL_MS / 100 && !g_stop; i++)
-            usleep(100 * 1000);
+        int ret = poll(fds, nfds, -1);
+
+        if (ret < 0) {
+            if (errno == EINTR)
+                continue;
+            __android_log_print(ANDROID_LOG_ERROR, LOG_TAG,
+                                "poll failed: %d", errno);
+            break;
+        }
+
+        if (fb_idx >= 0 && (fds[fb_idx].revents & (POLLPRI | POLLERR))) {
+            int power_on = read_panel_power_on(fb_fd);
+            if (power_on == 0) {
+                __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG,
+                                    "screen off event, refreshing setting");
+                update_property();
+            }
+        }
+
+        if (inotify_idx >= 0 && (fds[inotify_idx].revents & POLLIN)) {
+            if (consume_settings_events(inotify_fd))
+                update_property();
+        }
     }
+
+    if (fb_fd >= 0)
+        close(fb_fd);
+    if (inotify_fd >= 0)
+        close(inotify_fd);
 
     __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "stopped");
     return 0;

@@ -85,7 +85,12 @@ get_prop(hal_fingerprint_default, vendor_fp_prop)
 set_prop(hal_fingerprint_default, vendor_fp_prop)
 set_prop(vendor_init, vendor_fp_prop)
 
+# gx_fp_authd waits on /sys/class/graphics/fb0/show_blank_event via
+# sysfs_notify(); that attribute is labelled sysfs_graphics.
+allow hal_fingerprint_default sysfs_graphics:file { getattr open read };
+
 # gx_fp_authd reads /data/system/users/0/settings_secure.xml and mirrors the
 # screen-off unlock toggle into vendor.fp.auth.  The directory traversal and
-# property write are already granted above; only file read access is needed.
+# property write are already granted above; file read and the directory read
+# needed by inotify_add_watch are covered by the existing grants.
 allow hal_fingerprint_default system_data_file:file { open read getattr };

@@ -121,8 +121,14 @@ LineageOS 的设置项“无论何时，轻触即可解锁”实际写入
 `Settings.Secure.sfps_performant_auth_enabled_v2`（1=允许息屏解锁，
 0=要求亮屏），持久化在 `/data/system/users/0/settings_secure.xml`（ABX
 二进制 XML）。设备树新增 `fingerprint/gx_fp_authd.c`（安装为
-`/vendor/bin/gx_fp_authd`，与指纹 HAL 同域），每 2 秒读取该设置并同步到
-`vendor.fp.auth`：
+`/vendor/bin/gx_fp_authd`，与指纹 HAL 同域），采用事件驱动而不是周期轮询：
+
+- 启动时读取一次设置；
+- 用 `inotify` 监听 `/data/system/users/0`，当 `settings_secure.xml` 被替换
+  （`IN_CLOSE_WRITE`/`IN_MOVED_TO`）时立即读取并同步，确保用户在亮屏时切换
+  选项后，下一次息屏 HAL 看到的就是新属性；
+- 用 `poll(POLLPRI)` 等待 `/sys/class/graphics/fb0/show_blank_event` 的
+  `sysfs_notify()`，当 `panel_power_on = 0`（关屏/锁屏）时再读取一次作为兜底。
 
 ```text
 设置=1（或未设置，默认 config_fingerprintWakeAndUnlock=true）
@@ -131,8 +137,9 @@ LineageOS 的设置项“无论何时，轻触即可解锁”实际写入
 ```
 
 `init.target.rc` 中新增 `service vendor.gx_fp_authd`（`user system`，
-`class late_start`）；`fingerprint.te` 仅放开该域读取
-`system_data_file:file`（`open read getattr`）以及原有的 `vendor_fp_prop`
+`class late_start`）；`fingerprint.te` 放开该域读取
+`system_data_file:file`（`open read getattr`）、等待 `sysfs_graphics` 的
+`show_blank_event`（`getattr open read`），以及原有的 `vendor_fp_prop`
 写权限。没有改动 framework/Settings 源码，也不依赖执行 system 分区二进制。
 
 ## 复现顺序
