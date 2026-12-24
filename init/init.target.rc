@@ -87,6 +87,12 @@ on post-fs-data
     mkdir /data/system/fingerprint/match 0770 system system
     mkdir /data/system/fingerprint/unmatch 0770 system system
     mkdir /data/gf_data 0770 system system
+    # Goodix HAL/gx_fpd start before system_server's FingerprintUpdateActiveUserClient
+    # creates /data/system/users/0/fpdata. If the directory is missing when the
+    # stock HAL opens, its inverted opendir() check skips setup and gx_fpd fails
+    # to create the gxfp calibration/version files; first enrollment then fails
+    # with TA cmd 127 EINVAL until a reboot. Create it before both services run.
+    mkdir /data/system/users/0/fpdata 0700 system system
     # NXP PN548 NFC (libnfc-nxp.conf uses /data/nfc for NCI/param storage).
     mkdir /data/nfc 0770 nfc nfc
     mkdir /data/nfc/param 0770 nfc nfc
