@@ -24,3 +24,19 @@ cc_library_shared {
     ],
     cflags: ["-fvisibility=default"],
 }
+
+// Mirror LineageOS' "Touch to unlock at any time" secure setting into the
+// stock Goodix HAL's vendor.fp.auth property.  See gx_fp_authd.c.
+cc_binary {
+    name: "gx_fp_authd",
+    vendor: true,
+    srcs: ["gx_fp_authd.c"],
+    shared_libs: [
+        "liblog",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wextra",
+    ],
+}

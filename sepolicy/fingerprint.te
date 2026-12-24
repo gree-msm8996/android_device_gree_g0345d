@@ -84,3 +84,8 @@ unix_socket_connect(hal_fingerprint_default, property, init)
 get_prop(hal_fingerprint_default, vendor_fp_prop)
 set_prop(hal_fingerprint_default, vendor_fp_prop)
 set_prop(vendor_init, vendor_fp_prop)
+
+# gx_fp_authd reads /data/system/users/0/settings_secure.xml and mirrors the
+# screen-off unlock toggle into vendor.fp.auth.  The directory traversal and
+# property write are already granted above; only file read access is needed.
+allow hal_fingerprint_default system_data_file:file { open read getattr };

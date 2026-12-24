@@ -310,6 +310,14 @@ service vendor.gx_fpd /vendor/bin/gx_fpd
     user system
     group system drmrpc
 
+# Keep the stock Goodix HAL's vendor.fp.auth property in sync with
+# Lineage's "Touch to unlock at any time" secure setting so the sensor stays
+# in its screen-off responsive FF mode only while that option is enabled.
+service vendor.gx_fp_authd /vendor/bin/gx_fp_authd
+    class late_start
+    user system
+    group system
+
 # G0345D stock firmware ships no QTI UCE/RCS server (no imsrcsd, no
 # lib-uceservice). The common LeEco imsrcsd blob fails UCE service creation
 # and crash-loops on exit; keep it off on this device. VoLTE does not use UCE.

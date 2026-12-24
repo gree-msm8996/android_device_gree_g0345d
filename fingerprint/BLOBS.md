@@ -108,6 +108,33 @@ HIDL service 同域；`fingerprint.te` 补充 G-ABI ioctl xperm
 `tee_device`/`ion_device`、`/data/gf_data`、`fingerprintd_data_file`、
 `vendor_file` 执行、`vendor_fp_prop` 读写，以及 `tee` 创建 `/data/gf_data` 的权限。
 
+### 5. “无论何时，轻触即可解锁”（息屏指纹常通电）
+
+stock `gxfingerprint.default.so` 在 framebuffer blank/偶发状态变化时读取
+`vendor.fp.auth`（原 stock 框架 `FingerprintManager.enableFingerColdScreen()`
+设置 `persist.sys.fp.auth`，开启时值为 `need_auth_screenoff`，关闭时为
+`unsupport`）。只有该属性值
+严格等于 `need_auth_screenoff` 时，HAL 才会在息屏后进入 FF 模式并保持 IRQ
+使能；属性为空/其他值时会走 sleep 分支关闭 IRQ，息屏即无法指纹解锁。
+
+LineageOS 的设置项“无论何时，轻触即可解锁”实际写入
+`Settings.Secure.sfps_performant_auth_enabled_v2`（1=允许息屏解锁，
+0=要求亮屏），持久化在 `/data/system/users/0/settings_secure.xml`（ABX
+二进制 XML）。设备树新增 `fingerprint/gx_fp_authd.c`（安装为
+`/vendor/bin/gx_fp_authd`，与指纹 HAL 同域），每 2 秒读取该设置并同步到
+`vendor.fp.auth`：
+
+```text
+设置=1（或未设置，默认 config_fingerprintWakeAndUnlock=true）
+    -> vendor.fp.auth=need_auth_screenoff   # 息屏保持 FF 模式
+设置=0 -> vendor.fp.auth=unsupport         # 息屏进入 sleep，关闭 IRQ
+```
+
+`init.target.rc` 中新增 `service vendor.gx_fp_authd`（`user system`，
+`class late_start`）；`fingerprint.te` 仅放开该域读取
+`system_data_file:file`（`open read getattr`）以及原有的 `vendor_fp_prop`
+写权限。没有改动 framework/Settings 源码，也不依赖执行 system 分区二进制。
+
 ## 复现顺序
 
 对 stock 文件依次执行：patchelf 依赖/路径修改 → `patch_fp_enumerate.py`（仅

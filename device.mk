@@ -54,7 +54,8 @@ PRODUCT_COPY_FILES += \
 # through QSEECom).  Patched blobs/docs live in fingerprint/BLOBS.md.
 PRODUCT_PACKAGES += \
     android.hardware.biometrics.fingerprint@2.0-service \
-    binder_bridge
+    binder_bridge \
+    gx_fp_authd
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/fingerprint/fingerprint.qcom.so:$(TARGET_COPY_OUT_VENDOR)/lib64/hw/fingerprint.qcom.so \

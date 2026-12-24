@@ -17,6 +17,9 @@
 # it in init:s0.  This clears the init -> char_device ioctl neverallow and
 # the hal_fingerprint_default <-> gx_fpd binder denials at once (same domain).
 /(vendor|system/vendor)/bin/gx_fpd                 u:object_r:hal_fingerprint_default_exec:s0
+# Helper that mirrors the Lineage screen-off unlock setting into the stock
+# Goodix HAL's vendor.fp.auth property.
+/(vendor|system/vendor)/bin/gx_fp_authd             u:object_r:hal_fingerprint_default_exec:s0
 # Dedicated label for the fingerprint char device so the HAL domain can be
 # granted ioctl without touching generic device:chr_file.
 /dev/goodix_fp                                      u:object_r:goodix_fp_device:s0
